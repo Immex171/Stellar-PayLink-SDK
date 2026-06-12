@@ -23,6 +23,7 @@ export {
 // ─── Utilities ─────────────────────────────────────────────────────────────────
 export {
   formatPaymentAmount,
+  truncateAddress,
   isValidStellarAddress,
   isValidAmount,
   isValidMemo,

@@ -4,6 +4,7 @@ import {
   isValidMemo,
   isExpired,
   formatPaymentAmount,
+  truncateAddress,
   buildAsset,
   generateId,
 } from '../src/utils';
@@ -27,6 +28,26 @@ describe('isValidStellarAddress', () => {
 
   it('rejects an empty string', () => {
     expect(isValidStellarAddress('')).toBe(false);
+  });
+});
+
+describe('truncateAddress', () => {
+  it('truncates an address with default leading and trailing characters', () => {
+    expect(truncateAddress(VALID_RECIPIENT)).toBe('GDQP2K...G4W37');
+  });
+
+  it('supports custom leading and trailing character counts', () => {
+    expect(truncateAddress(VALID_RECIPIENT, 4, 4)).toBe('GDQP...4W37');
+  });
+
+  it('leaves short addresses unchanged', () => {
+    expect(truncateAddress('GDQP2K')).toBe('GDQP2K');
+  });
+
+  it('rejects negative truncation lengths', () => {
+    expect(() => truncateAddress(VALID_RECIPIENT, -1, 5)).toThrow(
+      'Address truncation lengths must be non-negative'
+    );
   });
 });
 

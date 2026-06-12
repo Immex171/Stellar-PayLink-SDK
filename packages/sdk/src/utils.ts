@@ -11,6 +11,22 @@ export function isValidStellarAddress(address: string): boolean {
   return STELLAR_ADDRESS_REGEX.test(address);
 }
 
+export function truncateAddress(
+  address: string,
+  leadingChars = 6,
+  trailingChars = 5
+): string {
+  if (leadingChars < 0 || trailingChars < 0) {
+    throw new Error('Address truncation lengths must be non-negative');
+  }
+
+  if (address.length <= leadingChars + trailingChars + 3) {
+    return address;
+  }
+
+  return `${address.slice(0, leadingChars)}...${address.slice(-trailingChars)}`;
+}
+
 export function isValidAmount(amount: string): boolean {
   const num = parseFloat(amount);
   if (isNaN(num) || num <= 0) return false;
