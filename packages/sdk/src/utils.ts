@@ -11,6 +11,21 @@ export function isValidStellarAddress(address: string): boolean {
   return STELLAR_ADDRESS_REGEX.test(address);
 }
 
+export function formatStellarAddress(
+  address: string,
+  style: 'full' | 'short' = 'short'
+): string {
+  if (!isValidStellarAddress(address)) {
+    throw new Error('Invalid Stellar address');
+  }
+
+  if (style === 'full') {
+    return address;
+  }
+
+  return `${address.slice(0, 6)}...${address.slice(-5)}`;
+}
+
 export function isValidAmount(amount: string): boolean {
   const num = parseFloat(amount);
   if (isNaN(num) || num <= 0) return false;

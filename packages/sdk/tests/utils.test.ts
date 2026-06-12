@@ -4,6 +4,7 @@ import {
   isValidMemo,
   isExpired,
   formatPaymentAmount,
+  formatStellarAddress,
   buildAsset,
   generateId,
 } from '../src/utils';
@@ -27,6 +28,22 @@ describe('isValidStellarAddress', () => {
 
   it('rejects an empty string', () => {
     expect(isValidStellarAddress('')).toBe(false);
+  });
+});
+
+describe('formatStellarAddress', () => {
+  it('shortens a valid address by default', () => {
+    expect(formatStellarAddress(VALID_RECIPIENT)).toBe('GDQP2K...G4W37');
+  });
+
+  it('returns the full valid address when requested', () => {
+    expect(formatStellarAddress(VALID_RECIPIENT, 'full')).toBe(VALID_RECIPIENT);
+  });
+
+  it('throws for an invalid address', () => {
+    expect(() => formatStellarAddress('not-a-stellar-address')).toThrow(
+      'Invalid Stellar address'
+    );
   });
 });
 
