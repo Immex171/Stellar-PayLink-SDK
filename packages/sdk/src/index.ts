@@ -27,6 +27,7 @@ export {
   isValidAmount,
   isValidMemo,
   isExpired,
+  getPayLinkExpiryCountdown,
   buildAsset,
   generateId,
 } from './utils';
