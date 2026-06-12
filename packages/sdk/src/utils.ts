@@ -32,13 +32,29 @@ export function isExpired(expiresAt?: Date): boolean {
   return new Date() > expiresAt;
 }
 
-export function formatPaymentAmount(amount: string, asset: Asset): string {
+function getDefaultLocale(): string | undefined {
+  const runtime = globalThis as typeof globalThis & {
+    navigator?: { language?: string };
+  };
+
+  if (runtime.navigator?.language) {
+    return runtime.navigator.language;
+  }
+
+  return undefined;
+}
+
+export function formatPaymentAmount(
+  amount: string,
+  asset: Asset,
+  locale: string | string[] | undefined = getDefaultLocale()
+): string {
   const num = parseFloat(amount);
   if (isNaN(num)) return `0 ${asset.code}`;
-  const formatted = num.toLocaleString('en-US', {
+  const formatted = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 7,
-  });
+  }).format(num);
   return `${formatted} ${asset.code}`;
 }
 
