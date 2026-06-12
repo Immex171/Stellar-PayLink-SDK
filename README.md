@@ -127,6 +127,7 @@ stellar-paylink-sdk/
   docs/
     SDK.md
     PAYMENT_FLOW.md
+    NEXTJS_INTEGRATION.md
     FRONTEND.md
     TESTNET_SETUP.md
     SECURITY.md
@@ -156,6 +157,17 @@ npm test -- --coverage
 - Validation (address, amount, memo, expiry, asset)
 - Invoice creation and metadata
 - Utility functions
+
+---
+
+## Docs
+
+- [SDK Reference](docs/SDK.md)
+- [Payment Flow](docs/PAYMENT_FLOW.md)
+- [Next.js Integration Guide](docs/NEXTJS_INTEGRATION.md)
+- [Testnet Setup](docs/TESTNET_SETUP.md)
+- [Security](docs/SECURITY.md)
+- [Roadmap](docs/ROADMAP.md)
 
 ---
 
