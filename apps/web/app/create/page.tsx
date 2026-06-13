@@ -48,6 +48,7 @@ export default function CreatePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [generated, setGenerated] = useState<GeneratedLink | null>(null);
+  const [copiedMessage, setCopiedMessage] = useState(false);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -78,6 +79,7 @@ export default function CreatePage() {
       );
 
       setGenerated(result);
+      setCopiedMessage(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate payment link');
     } finally {
@@ -89,6 +91,27 @@ export default function CreatePage() {
     setGenerated(null);
     setForm(INITIAL_FORM);
     setError('');
+    setCopiedMessage(false);
+  }
+
+  async function handleCopyAsMessage() {
+    if (!generated) return;
+
+    const lines = [
+      'Payment Request',
+      `Amount: ${formatPaymentAmount(
+        generated.paymentRequest.amount,
+        generated.paymentRequest.asset
+      )}`,
+      generated.paymentRequest.memo
+        ? `Memo: ${generated.paymentRequest.memo}`
+        : null,
+      `Link: ${generated.url}`,
+    ].filter(Boolean);
+
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedMessage(true);
+    window.setTimeout(() => setCopiedMessage(false), 2000);
   }
 
   return (
@@ -320,6 +343,13 @@ export default function CreatePage() {
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-3">
+              <button
+                type="button"
+                onClick={handleCopyAsMessage}
+                className="btn-secondary flex-1"
+              >
+                {copiedMessage ? 'Copied!' : 'Copy as message'}
+              </button>
               <Link
                 href={generated.url}
                 className="btn-accent flex items-center justify-center gap-2 flex-1"
