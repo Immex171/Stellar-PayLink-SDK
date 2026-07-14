@@ -37,7 +37,7 @@ This project fills that gap:
 
 ```bash
 git clone https://github.com/Immex171/Stellar-PayLink-SDK
-cd stellar-paylink-sdk
+cd Stellar-PayLink-SDK
 
 # Install all workspace dependencies
 npm install
@@ -50,6 +50,10 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+By default the app runs against Stellar testnet. To use mainnet (real
+XLM/USDC), set `NEXT_PUBLIC_STELLAR_NETWORK=mainnet` in
+`apps/web/.env.local` — see [.env.example](.env.example) for all options.
 
 ---
 
@@ -181,16 +185,16 @@ npm test -- --coverage
 We welcome contributions at all skill levels. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
 
 **Good first issues:**
-- [ ] Add loading state to checkout page wallet connect button
-- [ ] Improve landing page copy
-- [ ] Add copy-to-clipboard to dashboard transaction hashes
-- [ ] Add empty state to dashboard
-- [ ] Add QR code download button
-- [ ] Improve README setup guide
+- [x] Add loading state to checkout page wallet connect button
+- [x] Improve landing page copy
+- [x] Add copy-to-clipboard to dashboard transaction hashes
+- [x] Add empty state to dashboard
+- [x] Add QR code download button
+- [x] Improve README setup guide
 
 **Advanced issues:**
-- [ ] Add USDC mainnet payment support
-- [ ] Add custom Stellar asset support
+- [x] Add USDC mainnet payment support
+- [x] Add custom Stellar asset support
 - [ ] Add webhook support for payment confirmations
 - [ ] Add recurring payment links
 - [ ] Add payment analytics dashboard

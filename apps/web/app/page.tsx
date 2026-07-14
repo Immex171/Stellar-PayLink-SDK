@@ -17,7 +17,7 @@ const features = [
     icon: Link2,
     title: 'Payment Links',
     description:
-      'Generate shareable payment links for XLM and USDC in seconds. No server required.',
+      'Generate shareable payment links for XLM, USDC, or any custom Stellar asset in seconds. No server required.',
   },
   {
     icon: FileText,
@@ -118,8 +118,9 @@ export default function HomePage() {
           </h1>
 
           <p className="text-lg sm:text-xl text-text-secondary max-w-2xl mx-auto mb-10 leading-relaxed">
-            Generate payment links, invoices, and QR codes for XLM and USDC.
-            Open-source SDK — embed Stellar payments in any app in minutes.
+            Generate payment links, invoices, and QR codes for XLM, USDC, or any
+            Stellar asset. Open-source SDK — embed Stellar payments in any app
+            in minutes.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
