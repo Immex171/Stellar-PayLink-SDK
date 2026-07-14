@@ -22,7 +22,13 @@ import {
 } from '@stellar-paylink/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { usePaymentStatus } from '@/hooks/usePaymentStatus';
-import { sendXlmPayment, sendAssetPayment, getExplorerLink } from '@/lib/stellar/payments';
+import { useAssetBalance } from '@/hooks/useAssetBalance';
+import {
+  sendXlmPayment,
+  sendAssetPayment,
+  getExplorerLink,
+  addTrustline,
+} from '@/lib/stellar/payments';
 
 type PageState =
   | 'loading'
@@ -31,6 +37,7 @@ type PageState =
   | 'ready'
   | 'connecting'
   | 'paying'
+  | 'adding-trustline'
   | 'success'
   | 'failed';
 
@@ -38,6 +45,7 @@ export default function CheckoutPage() {
   const searchParams = useSearchParams();
   const { wallet, connect, disconnect } = useWallet();
   const { txHash, setTxHash } = usePaymentStatus();
+  const balance = useAssetBalance();
 
   const [state, setState] = useState<PageState>('loading');
   const [paymentRequest, setPaymentRequest] = useState<PaymentRequest | null>(null);
@@ -68,6 +76,13 @@ export default function CheckoutPage() {
     setState('ready');
   }, [searchParams]);
 
+  useEffect(() => {
+    if (wallet.connected && wallet.address && paymentRequest) {
+      balance.refresh(wallet.address, paymentRequest.asset);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wallet.connected, wallet.address, paymentRequest]);
+
   async function handleConnectWallet() {
     setState('connecting');
     try {
@@ -78,8 +93,34 @@ export default function CheckoutPage() {
     }
   }
 
+  async function handleAddTrustline() {
+    if (!paymentRequest || !wallet.address) return;
+
+    setState('adding-trustline');
+    setErrorMessage('');
+
+    try {
+      await addTrustline(wallet.address, paymentRequest.asset);
+      await balance.refresh(wallet.address, paymentRequest.asset);
+      setState('ready');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Failed to add trustline. Please try again.'
+      );
+      setState('ready');
+    }
+  }
+
   async function handlePay() {
     if (!paymentRequest || !wallet.connected) return;
+
+    if (balance.balance !== null && parseFloat(balance.balance) < parseFloat(paymentRequest.amount)) {
+      setErrorMessage(
+        `Insufficient ${paymentRequest.asset.code} balance. You have ${balance.balance}, but this payment requires ${paymentRequest.amount}.`
+      );
+      setState('failed');
+      return;
+    }
 
     setState('paying');
     setErrorMessage('');
@@ -323,22 +364,90 @@ export default function CheckoutPage() {
 
           {/* Wallet info */}
           {wallet.connected && (
-            <div className="flex items-center justify-between card !py-3">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-status-success" />
-                <span className="text-text-secondary text-sm">
-                  {wallet.address?.slice(0, 8)}...{wallet.address?.slice(-6)}
-                </span>
+            <div className="card !py-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-status-success" />
+                  <span className="text-text-secondary text-sm">
+                    {wallet.address?.slice(0, 8)}...{wallet.address?.slice(-6)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={disconnect}
+                  className="text-text-muted hover:text-text-primary text-xs transition-colors"
+                >
+                  Disconnect
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={disconnect}
-                className="text-text-muted hover:text-text-primary text-xs transition-colors"
-              >
-                Disconnect
-              </button>
+              {balance.hasChecked && balance.trustlineEstablished && balance.balance !== null && (
+                <p className="text-text-muted text-xs">
+                  Balance: {balance.balance} {paymentRequest.asset.code}
+                </p>
+              )}
             </div>
           )}
+
+          {/* Balance check failed */}
+          {wallet.connected && balance.hasChecked && balance.error && (
+            <div className="flex items-start gap-3 rounded-xl bg-status-danger/10 border border-status-danger/20 p-4">
+              <XCircle className="w-5 h-5 text-status-danger flex-shrink-0 mt-0.5" />
+              <p className="text-status-danger text-sm">
+                Couldn&apos;t check your wallet balance: {balance.error}
+              </p>
+            </div>
+          )}
+
+          {/* Missing trustline */}
+          {wallet.connected &&
+            balance.hasChecked &&
+            !balance.error &&
+            paymentRequest.asset.code !== 'XLM' &&
+            !balance.trustlineEstablished && (
+              <div className="flex items-start gap-3 rounded-xl bg-status-warning/10 border border-status-warning/20 p-4">
+                <AlertTriangle className="w-5 h-5 text-status-warning flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-status-warning text-sm mb-2">
+                    Your wallet doesn&apos;t have a trustline for {paymentRequest.asset.code} yet.
+                    You need one before you can receive or send this asset.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAddTrustline}
+                    disabled={state === 'adding-trustline'}
+                    className="btn-secondary !py-2 text-sm disabled:opacity-50"
+                  >
+                    {state === 'adding-trustline' ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Adding trustline...
+                      </span>
+                    ) : (
+                      `Add ${paymentRequest.asset.code} Trustline`
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
+
+          {/* Insufficient balance */}
+          {wallet.connected &&
+            balance.hasChecked &&
+            !balance.error &&
+            balance.trustlineEstablished &&
+            balance.balance !== null &&
+            parseFloat(balance.balance) < parseFloat(paymentRequest.amount) && (
+              <div className="flex items-start gap-3 rounded-xl bg-status-danger/10 border border-status-danger/20 p-4">
+                <XCircle className="w-5 h-5 text-status-danger flex-shrink-0 mt-0.5" />
+                <p className="text-status-danger text-sm">
+                  Insufficient {paymentRequest.asset.code} balance. You have{' '}
+                  {balance.balance}, but this payment requires {paymentRequest.amount}.
+                  {paymentRequest.asset.code === 'XLM'
+                    ? ' Fund your wallet with more XLM to continue.'
+                    : ` Acquire more ${paymentRequest.asset.code} to continue.`}
+                </p>
+              </div>
+            )}
 
           {/* Action buttons */}
           {!wallet.connected ? (
@@ -364,7 +473,14 @@ export default function CheckoutPage() {
             <button
               type="button"
               onClick={handlePay}
-              disabled={state === 'paying' || expired}
+              disabled={
+                state === 'paying' ||
+                expired ||
+                !balance.hasChecked ||
+                !!balance.error ||
+                !balance.trustlineEstablished ||
+                (balance.balance !== null && parseFloat(balance.balance) < parseFloat(paymentRequest.amount))
+              }
               className="btn-primary w-full flex items-center justify-center gap-2 !py-4 disabled:opacity-50"
             >
               {state === 'paying' ? (

@@ -16,12 +16,12 @@
 
 ---
 
-## v0.2 — USDC & Custom Assets
+## v0.2 — USDC & Custom Assets ✅ shipped
 
-- [ ] USDC mainnet payment support (using Circle's issuer address)
-- [ ] Custom Stellar asset support with automatic trustline detection
-- [ ] Asset balance display in wallet connect state
-- [ ] Insufficient balance error with clear remedy
+- [x] USDC mainnet payment support (using Circle's issuer address)
+- [x] Custom Stellar asset support with automatic trustline detection
+- [x] Asset balance display in wallet connect state
+- [x] Insufficient balance error with clear remedy
 
 ---
 
