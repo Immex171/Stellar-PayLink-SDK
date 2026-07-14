@@ -3,7 +3,15 @@ import type { PaymentRequest, PaymentStatus } from '@stellar-paylink/sdk';
 
 export { isDbConfigured };
 
-export async function saveLink(request: PaymentRequest): Promise<void> {
+export interface SaveLinkOptions {
+  webhookUrl?: string;
+  singleUse?: boolean;
+}
+
+export async function saveLink(
+  request: PaymentRequest,
+  options: SaveLinkOptions = {}
+): Promise<void> {
   if (!isDbConfigured()) return;
 
   await getPrisma().paymentLink.create({
@@ -19,6 +27,8 @@ export async function saveLink(request: PaymentRequest): Promise<void> {
       cancelUrl: request.cancelUrl,
       metadata: request.metadata,
       expiresAt: request.expiresAt,
+      webhookUrl: options.webhookUrl,
+      singleUse: options.singleUse ?? false,
     },
   });
 }
@@ -33,8 +43,15 @@ export interface SavedLink {
   description: string | null;
   status: PaymentStatus;
   txHash: string | null;
+  webhookUrl: string | null;
+  singleUse: boolean;
   createdAt: Date;
   expiresAt: Date | null;
+}
+
+export async function getLinkById(id: string): Promise<SavedLink | null> {
+  if (!isDbConfigured()) return null;
+  return getPrisma().paymentLink.findUnique({ where: { id } });
 }
 
 export async function listLinksByRecipient(recipient: string): Promise<SavedLink[]> {

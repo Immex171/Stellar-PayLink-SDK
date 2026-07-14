@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { validatePaymentRequest, type Invoice } from '@stellar-paylink/sdk';
 import { isDbConfigured, saveInvoice, listInvoicesByRecipient } from '@/lib/db/invoices';
+import { isWebhookUrlAllowed } from '@/lib/webhooks/deliver';
 
 export async function GET(req: NextRequest) {
   if (!isDbConfigured()) {
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ configured: false });
   }
 
-  const body = (await req.json()) as Invoice;
+  const body = (await req.json()) as Invoice & { webhookUrl?: string };
 
   const validation = validatePaymentRequest({
     ...body.paymentRequest,
@@ -34,13 +35,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: validation.errors.join(' ') }, { status: 400 });
   }
 
+  if (body.webhookUrl && !isWebhookUrlAllowed(body.webhookUrl)) {
+    return NextResponse.json(
+      { error: 'webhookUrl must be a valid http(s) URL that is not a loopback/private address.' },
+      { status: 400 }
+    );
+  }
+
   try {
-    await saveInvoice({
-      ...body,
-      createdAt: new Date(body.createdAt),
-      dueDate: body.dueDate ? new Date(body.dueDate) : undefined,
-      paidAt: body.paidAt ? new Date(body.paidAt) : undefined,
-    });
+    await saveInvoice(
+      {
+        ...body,
+        createdAt: new Date(body.createdAt),
+        dueDate: body.dueDate ? new Date(body.dueDate) : undefined,
+        paidAt: body.paidAt ? new Date(body.paidAt) : undefined,
+      },
+      { webhookUrl: body.webhookUrl }
+    );
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'Failed to save invoice.' },

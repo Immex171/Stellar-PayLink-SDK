@@ -3,7 +3,14 @@ import type { Invoice, PaymentStatus } from '@stellar-paylink/sdk';
 
 export { isDbConfigured };
 
-export async function saveInvoice(invoice: Invoice): Promise<void> {
+export interface SaveInvoiceOptions {
+  webhookUrl?: string;
+}
+
+export async function saveInvoice(
+  invoice: Invoice,
+  options: SaveInvoiceOptions = {}
+): Promise<void> {
   if (!isDbConfigured()) return;
 
   await getPrisma().invoice.create({
@@ -20,6 +27,7 @@ export async function saveInvoice(invoice: Invoice): Promise<void> {
       memo: invoice.memo,
       metadata: invoice.metadata,
       dueDate: invoice.dueDate,
+      webhookUrl: options.webhookUrl,
     },
   });
 }
@@ -37,6 +45,7 @@ export interface SavedInvoice {
   memo: string | null;
   status: PaymentStatus;
   txHash: string | null;
+  webhookUrl: string | null;
   createdAt: Date;
   dueDate: Date | null;
   paidAt: Date | null;
@@ -49,6 +58,11 @@ export async function listInvoicesByRecipient(recipient: string): Promise<SavedI
     where: { recipient },
     orderBy: { createdAt: 'desc' },
   });
+}
+
+export async function getInvoiceById(id: string): Promise<SavedInvoice | null> {
+  if (!isDbConfigured()) return null;
+  return getPrisma().invoice.findUnique({ where: { id } });
 }
 
 const VALID_MANUAL_STATUSES: PaymentStatus[] = ['completed', 'cancelled'];

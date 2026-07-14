@@ -37,6 +37,8 @@ model PaymentLink {
   metadata    Json?
   status      PaymentStatus @default(pending)
   txHash      String?
+  webhookUrl  String?
+  singleUse   Boolean   @default(false)
   createdAt   DateTime  @default(now())
   expiresAt   DateTime?
 
@@ -57,6 +59,7 @@ model Invoice {
   memo          String?
   status        PaymentStatus @default(pending)
   txHash        String?
+  webhookUrl    String?
   metadata      Json?
   createdAt     DateTime      @default(now())
   dueDate       DateTime?
