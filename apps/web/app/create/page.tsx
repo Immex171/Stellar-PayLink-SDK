@@ -315,6 +315,8 @@ export default function CreatePage() {
                 value={generated.url}
                 size={220}
                 caption="Scan to open payment page"
+                downloadable
+                fileName={`paylink-${generated.paymentRequest.id}`}
               />
             </div>
 

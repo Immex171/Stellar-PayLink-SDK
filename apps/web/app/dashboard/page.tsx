@@ -261,6 +261,14 @@ function RecordCard({ record }: { record: PaymentRecord }) {
             <p className="text-text-muted text-xs mt-0.5">
               {record.createdAt.toLocaleDateString()} · {record.amount} {record.asset}
             </p>
+            {record.txHash && (
+              <div className="flex items-center gap-1.5 mt-1">
+                <span className="text-text-muted text-xs font-mono">
+                  {record.txHash.slice(0, 8)}...{record.txHash.slice(-6)}
+                </span>
+                <CopyButton text={record.txHash} label="" className="!p-0.5" />
+              </div>
+            )}
           </div>
         </div>
 

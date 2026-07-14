@@ -366,6 +366,8 @@ export default function InvoicePage() {
                 value={generated.url}
                 size={220}
                 caption="Scan to pay this invoice"
+                downloadable
+                fileName={`invoice-${generated.invoice.id}`}
               />
             </div>
 
