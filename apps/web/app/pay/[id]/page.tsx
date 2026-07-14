@@ -34,6 +34,7 @@ type PageState =
   | 'loading'
   | 'invalid'
   | 'expired'
+  | 'deactivated'
   | 'ready'
   | 'connecting'
   | 'paying'
@@ -75,6 +76,24 @@ export default function CheckoutPage() {
     setPaymentRequest(req);
     setState('ready');
   }, [searchParams]);
+
+  // Best-effort deactivation check — only meaningful when a database is
+  // configured (see /api/payments/[id]); without one this always reports
+  // not-found and the page falls back to its normal URL-only behavior.
+  useEffect(() => {
+    if (!paymentRequest) return;
+
+    fetch(`/api/payments/${paymentRequest.id}`)
+      .then((r) => r.json())
+      .then((data: { found: boolean; status?: string; singleUse?: boolean }) => {
+        if (!data.found) return;
+        const usedUp = data.status === 'completed' && data.singleUse;
+        if (usedUp || data.status === 'cancelled') {
+          setState('deactivated');
+        }
+      })
+      .catch(() => {});
+  }, [paymentRequest]);
 
   useEffect(() => {
     if (wallet.connected && wallet.address && paymentRequest) {
@@ -147,6 +166,15 @@ export default function CheckoutPage() {
 
       setTxHash(hash);
       setState('success');
+
+      // Best-effort: tells the server to verify this on-chain and, if it
+      // checks out, mark the link/invoice completed and fire its webhook.
+      // Never blocks the success screen the payer is already looking at.
+      fetch(`/api/payments/${paymentRequest.id}/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ txHash: hash }),
+      }).catch(() => {});
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Transaction failed. Please try again.'
@@ -214,6 +242,30 @@ export default function CheckoutPage() {
             <p className="text-text-secondary text-sm mb-6">
               This payment link has passed its expiry date and is no longer
               valid.
+            </p>
+            <Link href="/create" className="btn-primary">
+              Create a New Link
+            </Link>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // ── Deactivated ──────────────────────────────────────────────────────────────
+
+  if (state === 'deactivated') {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="flex-1 flex items-center justify-center px-4">
+          <div className="max-w-md w-full card text-center py-10">
+            <XCircle className="w-12 h-12 text-status-warning mx-auto mb-4" />
+            <h1 className="font-heading font-bold text-xl text-text-primary mb-2">
+              Payment Link No Longer Active
+            </h1>
+            <p className="text-text-secondary text-sm mb-6">
+              This link has already been paid or was cancelled by its creator.
             </p>
             <Link href="/create" className="btn-primary">
               Create a New Link
