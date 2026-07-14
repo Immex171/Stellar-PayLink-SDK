@@ -20,6 +20,15 @@ export {
   validatePaymentUrl,
 } from './validate';
 
+// ─── Webhooks ──────────────────────────────────────────────────────────────────
+export {
+  signWebhookPayload,
+  verifyWebhookSignature,
+  WEBHOOK_SIGNATURE_HEADER,
+  WEBHOOK_TIMESTAMP_HEADER,
+} from './webhooks';
+export type { WebhookPayload, WebhookEventType } from './webhooks';
+
 // ─── Utilities ─────────────────────────────────────────────────────────────────
 export {
   formatPaymentAmount,
