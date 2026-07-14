@@ -1,5 +1,7 @@
 # Stellar PayLink SDK
 
+[English](README.md) | [Español](README.es.md)
+
 **Open-source Stellar payment links, invoices, QR codes, and checkout pages — like Stripe Payment Links, built for Stellar.**
 
 Generate XLM and USDC payment links in seconds. Share a link or QR code. The payer connects their Stellar wallet and pays — no custodians, no fees, no account required.
