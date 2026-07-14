@@ -3,9 +3,10 @@ export const STELLAR_NETWORK =
   'testnet';
 
 export const HORIZON_URL =
-  STELLAR_NETWORK === 'mainnet'
+  process.env.NEXT_PUBLIC_HORIZON_URL ??
+  (STELLAR_NETWORK === 'mainnet'
     ? 'https://horizon.stellar.org'
-    : 'https://horizon-testnet.stellar.org';
+    : 'https://horizon-testnet.stellar.org');
 
 export const NETWORK_PASSPHRASE =
   STELLAR_NETWORK === 'mainnet'
