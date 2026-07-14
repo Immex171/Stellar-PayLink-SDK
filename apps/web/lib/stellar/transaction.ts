@@ -79,12 +79,73 @@ export async function getTransactionStatus(txHash: string) {
   }
 }
 
-export async function getAccountBalance(publicKey: string): Promise<
-  { asset: string; balance: string }[]
-> {
+export interface AccountBalance {
+  asset: string;
+  issuer?: string;
+  balance: string;
+}
+
+export async function getAccountBalance(
+  publicKey: string
+): Promise<AccountBalance[]> {
   const account = await server.loadAccount(publicKey);
   return account.balances.map((b) => ({
     asset: b.asset_type === 'native' ? 'XLM' : `${(b as any).asset_code}`,
+    issuer: b.asset_type === 'native' ? undefined : (b as any).asset_issuer,
     balance: b.balance,
   }));
+}
+
+/**
+ * Checks whether an account already has a trustline (or is the issuer/native)
+ * for the given asset. Non-native assets require an explicit trustline before
+ * they can be received or sent.
+ */
+export async function hasTrustline(
+  publicKey: string,
+  asset: Asset
+): Promise<boolean> {
+  if (asset.code === 'XLM') return true;
+  const balances = await getAccountBalance(publicKey);
+  return balances.some((b) => b.asset === asset.code && b.issuer === asset.issuer);
+}
+
+export async function getAssetBalance(
+  publicKey: string,
+  asset: Asset
+): Promise<string | null> {
+  const balances = await getAccountBalance(publicKey);
+  const match = balances.find((b) =>
+    asset.code === 'XLM' ? b.asset === 'XLM' : b.asset === asset.code && b.issuer === asset.issuer
+  );
+  return match?.balance ?? null;
+}
+
+/**
+ * Builds an unsigned changeTrust transaction that establishes a trustline
+ * for a non-native asset. Must be signed by the account owner.
+ */
+export async function buildTrustlineTransaction(
+  sourcePublicKey: string,
+  asset: Asset
+): Promise<string> {
+  if (asset.code === 'XLM') {
+    throw new Error('XLM does not require a trustline.');
+  }
+  if (!asset.issuer) {
+    throw new Error(`Issuer is required to establish a trustline for ${asset.code}.`);
+  }
+
+  const account = await server.loadAccount(sourcePublicKey);
+  const stellarAsset = buildStellarAsset(asset);
+
+  const builder = new TransactionBuilder(account, {
+    fee: STELLAR_BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  });
+
+  builder.addOperation(Operation.changeTrust({ asset: stellarAsset }));
+  builder.setTimeout(180);
+
+  return builder.build().toXDR();
 }

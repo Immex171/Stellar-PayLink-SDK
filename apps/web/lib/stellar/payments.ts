@@ -1,11 +1,59 @@
 import {
   buildPaymentTransaction,
+  buildTrustlineTransaction,
   submitSignedTransaction,
+  hasTrustline,
+  getAssetBalance,
 } from './transaction';
 import { signTransaction } from './wallet';
 import { NETWORK_PASSPHRASE } from './config';
 import { getExplorerLink } from './explorer';
 import type { Asset } from '@stellar-paylink/sdk';
+
+export { hasTrustline, getAssetBalance, getAccountBalance } from './transaction';
+
+export class InsufficientBalanceError extends Error {
+  constructor(public asset: string, public required: string, public available: string) {
+    super(
+      `Insufficient ${asset} balance. Need ${required}, but only ${available} is available.`
+    );
+    this.name = 'InsufficientBalanceError';
+  }
+}
+
+/**
+ * Establishes a trustline for a non-native asset by building, signing (via
+ * Freighter), and submitting a changeTrust transaction. Returns the tx hash.
+ */
+export async function addTrustline(
+  sourcePublicKey: string,
+  asset: Asset
+): Promise<string> {
+  const xdr = await buildTrustlineTransaction(sourcePublicKey, asset);
+  const signedXdr = await signTransaction(xdr, NETWORK_PASSPHRASE);
+  const result = await submitSignedTransaction(signedXdr);
+
+  if (!result.hash) {
+    throw new Error('Trustline transaction submitted but no hash returned.');
+  }
+
+  return result.hash;
+}
+
+/**
+ * Checks that the source account has enough of the given asset to cover
+ * amount, throwing InsufficientBalanceError with the shortfall if not.
+ */
+export async function assertSufficientBalance(
+  sourcePublicKey: string,
+  asset: Asset,
+  amount: string
+): Promise<void> {
+  const balance = await getAssetBalance(sourcePublicKey, asset);
+  if (balance === null || parseFloat(balance) < parseFloat(amount)) {
+    throw new InsufficientBalanceError(asset.code, amount, balance ?? '0');
+  }
+}
 
 export interface SendXlmPaymentOptions {
   sourcePublicKey: string;
