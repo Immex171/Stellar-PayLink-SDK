@@ -78,6 +78,14 @@ export default function CreatePage() {
       );
 
       setGenerated(result);
+
+      // Best-effort persistence — the link is already fully usable via its
+      // URL, so a save failure (or no database configured) must not block it.
+      fetch('/api/links', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(result.paymentRequest),
+      }).catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate payment link');
     } finally {
