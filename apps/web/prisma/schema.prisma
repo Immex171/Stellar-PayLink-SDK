@@ -1,0 +1,67 @@
+// Optional persistence layer for saved payment links and invoices.
+// Payment links themselves remain fully self-contained in their URL —
+// this DB is additive: it lets a creator list/search/export what they've
+// generated, and lets invoices track a mutable status over time.
+//
+// Requires DATABASE_URL to be set (see .env.example). The app runs fine
+// without it — persistence-backed routes simply return an empty/no-op
+// result when no database is configured.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+  expired
+  cancelled
+}
+
+model PaymentLink {
+  id          String    @id
+  recipient   String
+  amount      String
+  assetCode   String
+  assetIssuer String?
+  memo        String?
+  description String?
+  successUrl  String?
+  cancelUrl   String?
+  metadata    Json?
+  status      PaymentStatus @default(pending)
+  txHash      String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime?
+
+  @@index([recipient])
+  @@index([createdAt])
+}
+
+model Invoice {
+  id            String        @id
+  title         String
+  description   String?
+  recipient     String
+  customerName  String?
+  customerEmail String?
+  amount        String
+  assetCode     String
+  assetIssuer   String?
+  memo          String?
+  status        PaymentStatus @default(pending)
+  txHash        String?
+  metadata      Json?
+  createdAt     DateTime      @default(now())
+  dueDate       DateTime?
+  paidAt        DateTime?
+
+  @@index([recipient])
+  @@index([createdAt])
+}
