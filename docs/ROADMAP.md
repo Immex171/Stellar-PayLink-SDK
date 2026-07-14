@@ -25,13 +25,13 @@
 
 ---
 
-## v0.3 — Dashboard & Persistence
+## v0.3 — Dashboard & Persistence ✅ shipped
 
-- [ ] Optional database backend for saved links and invoices (Prisma + PostgreSQL)
-- [ ] Real payment history from Horizon API
-- [ ] Filter and search payment history
-- [ ] Invoice status updates (mark as paid/cancelled)
-- [ ] CSV export of transaction history
+- [x] Optional database backend for saved links and invoices (Prisma + PostgreSQL)
+- [x] Real payment history from Horizon API
+- [x] Filter and search payment history
+- [x] Invoice status updates (mark as paid/cancelled)
+- [x] CSV export of transaction history
 
 ---
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Link2,
@@ -11,20 +11,27 @@ import {
   XCircle,
   Plus,
   ExternalLink,
-  RefreshCw,
+  Search,
+  Download,
+  Ban,
+  Loader2,
+  Info,
+  ArrowLeftRight,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { StatusBadge } from '@/components/shared/StatusBadge';
 import { CopyButton } from '@/components/shared/CopyButton';
-import { formatPaymentAmount, type PaymentRequest, type PaymentStatus } from '@stellar-paylink/sdk';
+import { type PaymentStatus } from '@stellar-paylink/sdk';
 import { useWallet } from '@/hooks/useWallet';
 import { getPaymentHistory } from '@/lib/stellar/payments';
 import { getExplorerLink } from '@/lib/stellar/explorer';
+import type { SavedLink } from '@/lib/db/links';
+import type { SavedInvoice } from '@/lib/db/invoices';
 
 interface PaymentRecord {
   id: string;
-  type: 'link' | 'invoice';
+  type: 'link' | 'invoice' | 'payment';
   title: string;
   amount: string;
   asset: string;
@@ -34,44 +41,142 @@ interface PaymentRecord {
   txHash?: string;
 }
 
-const MOCK_RECORDS: PaymentRecord[] = [
-  {
-    id: 'abc-123',
+function linkToRecord(link: SavedLink): PaymentRecord {
+  return {
+    id: link.id,
     type: 'link',
     title: 'Payment Link',
-    amount: '50',
-    asset: 'XLM',
-    recipient: 'GDQP2KPQGKIHYJGXNUIYOMHARUARCA7DJT5FO2FFOOKY3B2WSQHG4W37',
-    status: 'completed',
-    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
-    txHash: 'abc123def456',
-  },
-  {
-    id: 'def-456',
+    amount: link.amount,
+    asset: link.assetCode,
+    recipient: link.recipient,
+    status: link.status,
+    createdAt: new Date(link.createdAt),
+    txHash: link.txHash ?? undefined,
+  };
+}
+
+function invoiceToRecord(invoice: SavedInvoice): PaymentRecord {
+  return {
+    id: invoice.id,
     type: 'invoice',
-    title: 'Website Redesign Invoice',
-    amount: '1500',
-    asset: 'XLM',
-    recipient: 'GDQP2KPQGKIHYJGXNUIYOMHARUARCA7DJT5FO2FFOOKY3B2WSQHG4W37',
-    status: 'pending',
-    createdAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  },
-  {
-    id: 'ghi-789',
-    type: 'link',
-    title: 'Donation Link',
-    amount: '10',
-    asset: 'USDC',
-    recipient: 'GDQP2KPQGKIHYJGXNUIYOMHARUARCA7DJT5FO2FFOOKY3B2WSQHG4W37',
-    status: 'expired',
-    createdAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
-  },
-];
+    title: invoice.title,
+    amount: invoice.amount,
+    asset: invoice.assetCode,
+    recipient: invoice.recipient,
+    status: invoice.status,
+    createdAt: new Date(invoice.createdAt),
+    txHash: invoice.txHash ?? undefined,
+  };
+}
+
+function toCsv(records: PaymentRecord[]): string {
+  const header = ['id', 'type', 'title', 'amount', 'asset', 'recipient', 'status', 'createdAt', 'txHash'];
+  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const rows = records.map((r) =>
+    [
+      r.id,
+      r.type,
+      r.title,
+      r.amount,
+      r.asset,
+      r.recipient,
+      r.status,
+      r.createdAt.toISOString(),
+      r.txHash ?? '',
+    ]
+      .map((v) => escape(String(v)))
+      .join(',')
+  );
+  return [header.join(','), ...rows].join('\n');
+}
+
+function downloadCsv(records: PaymentRecord[]) {
+  const csv = toCsv(records);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `stellar-paylink-history-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export default function DashboardPage() {
   const { wallet, connect } = useWallet();
-  const [records] = useState<PaymentRecord[]>(MOCK_RECORDS);
+  const [records, setRecords] = useState<PaymentRecord[]>([]);
+  const [dbConfigured, setDbConfigured] = useState<boolean | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [updating, setUpdating] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | PaymentStatus>('all');
+  const [search, setSearch] = useState('');
+
+  const loadRecords = useCallback(async (address: string) => {
+    setLoading(true);
+    try {
+      const [linksRes, invoicesRes] = await Promise.all([
+        fetch(`/api/links?recipient=${encodeURIComponent(address)}`).then((r) => r.json()),
+        fetch(`/api/invoices?recipient=${encodeURIComponent(address)}`).then((r) => r.json()),
+      ]);
+
+      setDbConfigured(!!linksRes.configured);
+
+      if (linksRes.configured) {
+        const linkRecords = (linksRes.links as SavedLink[]).map(linkToRecord);
+        const invoiceRecords = (invoicesRes.invoices as SavedInvoice[]).map(invoiceToRecord);
+        setRecords(
+          [...linkRecords, ...invoiceRecords].sort(
+            (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+          )
+        );
+      } else {
+        // No database configured — fall back to the payer's real on-chain
+        // history so the dashboard still shows something genuine rather
+        // than placeholder data.
+        const history = await getPaymentHistory(address, 50);
+        setRecords(
+          history.map((p) => ({
+            id: p.id,
+            type: 'payment',
+            title: `From ${p.from.slice(0, 6)}...${p.from.slice(-4)}`,
+            amount: p.amount,
+            asset: p.assetCode,
+            recipient: p.to,
+            status: p.successful ? 'completed' : 'failed',
+            createdAt: new Date(p.createdAt),
+            txHash: p.hash,
+          }))
+        );
+      }
+    } catch {
+      setRecords([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (wallet.connected && wallet.address) {
+      loadRecords(wallet.address);
+    }
+  }, [wallet.connected, wallet.address, loadRecords]);
+
+  async function handleUpdateStatus(id: string, status: 'completed' | 'cancelled') {
+    setUpdating(id);
+    try {
+      const res = await fetch(`/api/invoices/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok && wallet.address) {
+        await loadRecords(wallet.address);
+      }
+    } finally {
+      setUpdating(null);
+    }
+  }
 
   const totalReceived = records
     .filter((r) => r.status === 'completed' && r.asset === 'XLM')
@@ -81,8 +186,18 @@ export default function DashboardPage() {
   const completed = records.filter((r) => r.status === 'completed').length;
   const expired = records.filter((r) => r.status === 'expired').length;
 
-  const filtered =
-    filter === 'all' ? records : records.filter((r) => r.status === filter);
+  const searchLower = search.trim().toLowerCase();
+  const filtered = records
+    .filter((r) => filter === 'all' || r.status === filter)
+    .filter(
+      (r) =>
+        !searchLower ||
+        r.title.toLowerCase().includes(searchLower) ||
+        r.recipient.toLowerCase().includes(searchLower) ||
+        r.amount.includes(searchLower) ||
+        r.id.toLowerCase().includes(searchLower) ||
+        (r.txHash ?? '').toLowerCase().includes(searchLower)
+    );
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -141,6 +256,19 @@ export default function DashboardPage() {
           </div>
         )}
 
+        {wallet.connected && dbConfigured === false && (
+          <div className="flex items-start gap-3 rounded-xl bg-brand-primary/5 border border-brand-primary/20 p-4 mb-8">
+            <Info className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
+            <p className="text-text-secondary text-sm">
+              No database configured, so links and invoices you create aren&apos;t saved for
+              listing here. Showing your real Stellar payment history instead. Set{' '}
+              <code className="text-text-primary">DATABASE_URL</code> (see{' '}
+              <code className="text-text-primary">.env.example</code>) to track created links
+              and invoices with their own status.
+            </p>
+          </div>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
           <StatCard
@@ -154,28 +282,53 @@ export default function DashboardPage() {
           <StatCard label="Expired" value={String(expired)} icon={XCircle} muted />
         </div>
 
-        {/* Filters */}
-        <div className="flex items-center gap-2 mb-5 overflow-x-auto pb-1">
-          {(['all', 'pending', 'completed', 'failed', 'expired'] as const).map(
-            (f) => (
-              <button
-                key={f}
-                type="button"
-                onClick={() => setFilter(f)}
-                className={`flex-shrink-0 px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  filter === f
-                    ? 'bg-brand-primary text-white'
-                    : 'bg-white/5 text-text-secondary hover:bg-white/10'
-                }`}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </button>
-            )
-          )}
+        {/* Filters + search + export */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-5">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 flex-1">
+            {(['all', 'pending', 'completed', 'failed', 'expired'] as const).map(
+              (f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`flex-shrink-0 px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                    filter === f
+                      ? 'bg-brand-primary text-white'
+                      : 'bg-white/5 text-text-secondary hover:bg-white/10'
+                  }`}
+                >
+                  {f.charAt(0).toUpperCase() + f.slice(1)}
+                </button>
+              )
+            )}
+          </div>
+          <div className="relative flex-shrink-0 w-full sm:w-56">
+            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search records..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="input-field !pl-9 text-sm"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => downloadCsv(filtered)}
+            disabled={filtered.length === 0}
+            className="btn-secondary flex items-center gap-2 text-sm flex-shrink-0 disabled:opacity-50"
+          >
+            <Download className="w-4 h-4" />
+            Export CSV
+          </button>
         </div>
 
         {/* Records */}
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="card text-center py-16">
+            <Loader2 className="w-8 h-8 text-brand-primary animate-spin mx-auto" />
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="card text-center py-16">
             <Link2 className="w-10 h-10 text-text-muted mx-auto mb-3" />
             <p className="text-text-secondary text-sm">No records found.</p>
@@ -186,7 +339,12 @@ export default function DashboardPage() {
         ) : (
           <div className="space-y-3">
             {filtered.map((record) => (
-              <RecordCard key={record.id} record={record} />
+              <RecordCard
+                key={record.id}
+                record={record}
+                onUpdateStatus={dbConfigured ? handleUpdateStatus : undefined}
+                updating={updating === record.id}
+              />
             ))}
           </div>
         )}
@@ -233,9 +391,21 @@ function StatCard({
   );
 }
 
-function RecordCard({ record }: { record: PaymentRecord }) {
+function RecordCard({
+  record,
+  onUpdateStatus,
+  updating,
+}: {
+  record: PaymentRecord;
+  onUpdateStatus?: (id: string, status: 'completed' | 'cancelled') => void;
+  updating: boolean;
+}) {
   const explorerLink = record.txHash ? getExplorerLink(record.txHash) : null;
   const payUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/pay/${record.id}`;
+  const canUpdateStatus =
+    record.type === 'invoice' && record.status === 'pending' && !!onUpdateStatus;
+
+  const Icon = record.type === 'invoice' ? FileText : record.type === 'payment' ? ArrowLeftRight : Link2;
 
   return (
     <div className="card hover:border-white/10 transition-all duration-200">
@@ -248,11 +418,9 @@ function RecordCard({ record }: { record: PaymentRecord }) {
                 : 'bg-brand-primary/10'
             }`}
           >
-            {record.type === 'invoice' ? (
-              <FileText className="w-4 h-4 text-brand-accent" />
-            ) : (
-              <Link2 className="w-4 h-4 text-brand-primary" />
-            )}
+            <Icon
+              className={`w-4 h-4 ${record.type === 'invoice' ? 'text-brand-accent' : 'text-brand-primary'}`}
+            />
           </div>
           <div className="min-w-0">
             <p className="font-medium text-text-primary text-sm truncate">
@@ -275,7 +443,7 @@ function RecordCard({ record }: { record: PaymentRecord }) {
         <div className="flex items-center gap-3 flex-shrink-0">
           <StatusBadge status={record.status} />
           <div className="flex items-center gap-1">
-            <CopyButton text={payUrl} label="" className="!p-1" />
+            {record.type !== 'payment' && <CopyButton text={payUrl} label="" className="!p-1" />}
             {explorerLink && (
               <a
                 href={explorerLink}
@@ -289,6 +457,29 @@ function RecordCard({ record }: { record: PaymentRecord }) {
           </div>
         </div>
       </div>
+
+      {canUpdateStatus && (
+        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => onUpdateStatus!(record.id, 'completed')}
+            className="btn-secondary !py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            Mark as paid
+          </button>
+          <button
+            type="button"
+            disabled={updating}
+            onClick={() => onUpdateStatus!(record.id, 'cancelled')}
+            className="btn-secondary !py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Ban className="w-3.5 h-3.5" />
+            Cancel
+          </button>
+        </div>
+      )}
     </div>
   );
 }
