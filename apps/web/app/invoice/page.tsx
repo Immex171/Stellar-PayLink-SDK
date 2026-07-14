@@ -28,6 +28,7 @@ interface FormState {
   memo: string;
   hasDueDate: boolean;
   dueDateStr: string;
+  webhookUrl: string;
 }
 
 const INITIAL_FORM: FormState = {
@@ -41,6 +42,7 @@ const INITIAL_FORM: FormState = {
   memo: '',
   hasDueDate: false,
   dueDateStr: '',
+  webhookUrl: '',
 };
 
 interface GeneratedInvoice {
@@ -94,7 +96,10 @@ export default function InvoicePage() {
       fetch('/api/invoices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(result.invoice),
+        body: JSON.stringify({
+          ...result.invoice,
+          webhookUrl: form.webhookUrl || undefined,
+        }),
       }).catch(() => {});
     } catch (err) {
       setError(
@@ -279,6 +284,31 @@ export default function InvoicePage() {
                 </div>
               )}
             </div>
+
+            {/* Advanced */}
+            <details className="card !p-4">
+              <summary className="text-text-secondary text-sm font-medium cursor-pointer select-none">
+                Advanced (webhook)
+              </summary>
+              <div className="mt-4">
+                <label className="label">
+                  Webhook URL
+                  <span className="text-text-muted font-normal ml-1">(optional)</span>
+                </label>
+                <input
+                  type="url"
+                  className="input-field text-sm"
+                  placeholder="https://your-server.com/webhooks/stellar-paylink"
+                  value={form.webhookUrl}
+                  onChange={(e) => set('webhookUrl', e.target.value)}
+                />
+                <p className="text-text-muted text-xs mt-1">
+                  Called when this invoice is confirmed paid on-chain. Signed with
+                  WEBHOOK_SIGNING_SECRET — verify with verifyWebhookSignature() from
+                  @stellar-paylink/sdk. Requires a database to be configured.
+                </p>
+              </div>
+            </details>
 
             {error && (
               <div className="rounded-xl bg-status-danger/10 border border-status-danger/20 p-4 text-status-danger text-sm whitespace-pre-line">
