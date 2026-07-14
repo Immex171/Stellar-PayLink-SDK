@@ -131,7 +131,7 @@ stellar-paylink-sdk/
   docs/
     SDK.md
     PAYMENT_FLOW.md
-    FRONTEND.md
+    WEBHOOKS.md
     TESTNET_SETUP.md
     SECURITY.md
     ROADMAP.md

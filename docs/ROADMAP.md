@@ -35,12 +35,17 @@
 
 ---
 
-## v0.4 — Webhooks & Automation
+## v0.4 — Webhooks & Automation ✅ shipped
 
-- [ ] Webhook support — notify a URL when a payment completes
-- [ ] Payment link deactivation after single use
-- [ ] Scheduled link expiry with configurable UTC times
-- [ ] Webhook signature verification
+- [x] Webhook support — notify a URL when a payment completes
+- [x] Payment link deactivation after single use
+- [x] Scheduled link expiry with configurable UTC times
+- [x] Webhook signature verification
+
+See [docs/WEBHOOKS.md](WEBHOOKS.md) for the full payload/signature contract.
+All three (webhooks, single-use deactivation, and the not-yet-listed manual
+invoice status update from v0.3) require `DATABASE_URL` to be set — without
+it, links remain payable indefinitely and behave exactly as before.
 
 ---
 
