@@ -13,6 +13,7 @@ const links = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const isMainnet = process.env.NEXT_PUBLIC_STELLAR_NETWORK === 'mainnet';
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/5 bg-bg-primary/80 backdrop-blur-md">
@@ -24,6 +25,11 @@ export function Navbar() {
           <span className="font-heading font-bold text-text-primary group-hover:gradient-text transition-all">
             PayLink SDK
           </span>
+          {!isMainnet && (
+            <span className="rounded-full border border-status-warning/30 bg-status-warning/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-status-warning">
+              Testnet
+            </span>
+          )}
         </Link>
 
         <nav className="hidden sm:flex items-center gap-1">
