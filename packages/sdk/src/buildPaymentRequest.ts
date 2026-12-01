@@ -2,8 +2,10 @@ import { PaymentRequest, PayLinkOptions } from './types';
 import { buildAsset, generateId } from './utils';
 
 /**
- * Constructs a raw PaymentRequest object from PayLinkOptions
- * without generating a URL. Useful for server-side storage.
+ * Constructs a raw payment request from payment link options without generating a URL.
+ *
+ * @param options - Payment link fields to normalize into a payment request.
+ * @returns Payment request object suitable for server-side storage or later URL generation.
  */
 export function buildPaymentRequest(options: PayLinkOptions): PaymentRequest {
   const asset = options.asset ?? buildAsset('XLM');

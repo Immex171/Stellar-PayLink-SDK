@@ -3,8 +3,10 @@ import { buildAsset, generateId } from './utils';
 import { validatePaymentRequest, validatePaymentUrl } from './validate';
 
 /**
- * Parses a Stellar PayLink URL and returns a validated PaymentRequest.
- * The `valid` flag indicates whether the link is usable; check `errors` for details.
+ * Parses a Stellar PayLink URL and returns a validated payment request.
+ *
+ * @param url - Payment link URL to parse.
+ * @returns Parsed result with `valid`, `errors`, and a payment request when valid.
  */
 export function parsePayLink(url: string): ParsedPayLink {
   const urlValidation = validatePaymentUrl(url);

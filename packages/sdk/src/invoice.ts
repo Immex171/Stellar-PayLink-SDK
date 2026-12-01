@@ -22,7 +22,12 @@ export interface CreateInvoiceResult {
 }
 
 /**
- * Creates a structured Invoice with an embedded PaymentRequest and shareable URL.
+ * Creates a structured invoice with an embedded payment request and shareable URL.
+ *
+ * @param options - Invoice, customer, asset, amount, due-date, and metadata fields.
+ * @param baseUrl - Base application URL used when generating the invoice payment link.
+ * @returns The invoice object and its shareable payment URL.
+ * @throws If the embedded payment link fields fail validation.
  */
 export function createInvoice(
   options: CreateInvoiceOptions,

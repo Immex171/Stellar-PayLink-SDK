@@ -7,6 +7,12 @@ import {
   isValidStellarAddress,
 } from './utils';
 
+/**
+ * Validates that a recipient is a Stellar public account address.
+ *
+ * @param recipient - Candidate Stellar wallet address, expected to be a 56-character G-address.
+ * @returns A validation result containing any recipient-specific errors.
+ */
 export function validateRecipient(recipient: string): ValidationResult {
   const errors: string[] = [];
   if (!recipient || recipient.trim() === '') {
@@ -19,6 +25,12 @@ export function validateRecipient(recipient: string): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Validates a Stellar payment amount string.
+ *
+ * @param amount - Decimal amount as a string, supporting up to 7 fractional digits.
+ * @returns A validation result containing any amount-specific errors.
+ */
 export function validateAmount(amount: string): ValidationResult {
   const errors: string[] = [];
   if (!amount || amount.trim() === '') {
@@ -31,6 +43,12 @@ export function validateAmount(amount: string): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Validates that an asset has the required code and issuer fields.
+ *
+ * @param asset - Asset descriptor to validate.
+ * @returns A validation result containing any asset-specific errors.
+ */
 export function validateAsset(asset: Asset): ValidationResult {
   const errors: string[] = [];
   if (!asset || !asset.code) {
@@ -41,6 +59,12 @@ export function validateAsset(asset: Asset): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Validates an optional Stellar memo against the SDK memo length limit.
+ *
+ * @param memo - Optional memo text to include with the payment.
+ * @returns A validation result containing any memo-specific errors.
+ */
 export function validateMemo(memo?: string): ValidationResult {
   const errors: string[] = [];
   if (memo !== undefined && !isValidMemo(memo, MAX_MEMO_LENGTH)) {
@@ -51,6 +75,12 @@ export function validateMemo(memo?: string): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Validates that an optional payment expiry is not in the past.
+ *
+ * @param expiresAt - Optional expiration date for the payment link.
+ * @returns A validation result containing any expiry-specific errors.
+ */
 export function validateExpiry(expiresAt?: Date): ValidationResult {
   const errors: string[] = [];
   if (expiresAt && isExpired(expiresAt)) {
@@ -59,6 +89,12 @@ export function validateExpiry(expiresAt?: Date): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Validates the shape and required query parameters of a payment link URL.
+ *
+ * @param url - Payment link URL to validate.
+ * @returns A validation result containing URL parsing or missing-parameter errors.
+ */
 export function validatePaymentUrl(url: string): ValidationResult {
   const errors: string[] = [];
   try {
@@ -75,6 +111,12 @@ export function validatePaymentUrl(url: string): ValidationResult {
   return { valid: errors.length === 0, errors };
 }
 
+/**
+ * Runs all SDK validation checks for a complete payment request.
+ *
+ * @param request - Payment request object to validate.
+ * @returns A validation result containing the combined validation errors.
+ */
 export function validatePaymentRequest(
   request: PaymentRequest
 ): ValidationResult {

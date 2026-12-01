@@ -14,8 +14,12 @@ export interface CreatePayLinkResult {
 }
 
 /**
- * Builds a PaymentRequest object and encodes it as a shareable URL.
- * Throws if required fields are invalid.
+ * Builds a validated PaymentRequest object and encodes it as a shareable URL.
+ *
+ * @param options - Payment link fields such as recipient, amount, asset, memo, and redirects.
+ * @param baseUrl - Base application URL used to build the shareable payment route.
+ * @returns The normalized payment request and its shareable URL.
+ * @throws If the recipient, amount, asset, memo, or expiry is invalid.
  */
 export function createPayLink(
   options: PayLinkOptions,
@@ -62,6 +66,13 @@ export function createPayLink(
   return { paymentRequest, url };
 }
 
+/**
+ * Encodes an existing payment request as a PayLink URL.
+ *
+ * @param req - Payment request whose fields should be serialized into query parameters.
+ * @param baseUrl - Base application URL used to build the `/pay/:id` route.
+ * @returns Shareable payment link URL containing the payment request fields.
+ */
 export function buildPayLinkUrl(
   req: PaymentRequest,
   baseUrl: string
