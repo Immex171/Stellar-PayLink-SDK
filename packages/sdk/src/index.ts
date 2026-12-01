@@ -32,6 +32,7 @@ export type { WebhookPayload, WebhookEventType } from './webhooks';
 // ─── Utilities ─────────────────────────────────────────────────────────────────
 export {
   formatPaymentAmount,
+  truncateAddress,
   isValidStellarAddress,
   isValidAmount,
   isValidMemo,
