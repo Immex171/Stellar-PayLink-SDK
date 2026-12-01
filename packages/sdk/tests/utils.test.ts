@@ -6,6 +6,7 @@ import {
   formatPaymentAmount,
   buildAsset,
   generateId,
+  getPayLinkExpiryCountdown,
 } from '../src/utils';
 import { USDC_ISSUER_TESTNET } from '../src/constants';
 
@@ -81,6 +82,34 @@ describe('isExpired', () => {
 
   it('returns false when no date provided', () => {
     expect(isExpired(undefined)).toBe(false);
+  });
+});
+
+describe('getPayLinkExpiryCountdown', () => {
+  const now = new Date('2026-06-13T00:00:00.000Z');
+
+  it('returns days remaining for links more than a day away', () => {
+    expect(
+      getPayLinkExpiryCountdown(new Date('2026-06-15T12:00:00.000Z'), now)
+    ).toBe('2 days remaining');
+  });
+
+  it('returns hours remaining for links under a day away', () => {
+    expect(
+      getPayLinkExpiryCountdown(new Date('2026-06-13T05:30:00.000Z'), now)
+    ).toBe('5 hours remaining');
+  });
+
+  it('returns minutes remaining for links under an hour away', () => {
+    expect(
+      getPayLinkExpiryCountdown(new Date('2026-06-13T00:59:00.000Z'), now)
+    ).toBe('59 minutes remaining');
+  });
+
+  it('returns Expired for past dates', () => {
+    expect(
+      getPayLinkExpiryCountdown(new Date('2026-06-12T23:59:00.000Z'), now)
+    ).toBe('Expired');
   });
 });
 

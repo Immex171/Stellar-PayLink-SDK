@@ -32,6 +32,32 @@ export function isExpired(expiresAt?: Date): boolean {
   return new Date() > expiresAt;
 }
 
+export function getPayLinkExpiryCountdown(
+  expiresAt: Date,
+  now: Date = new Date()
+): string {
+  const remainingMs = expiresAt.getTime() - now.getTime();
+
+  if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
+    return 'Expired';
+  }
+
+  const remainingMinutes = Math.ceil(remainingMs / 60000);
+  const days = Math.floor(remainingMinutes / 1440);
+  if (days >= 1) {
+    return `${days} ${days === 1 ? 'day' : 'days'} remaining`;
+  }
+
+  const hours = Math.floor(remainingMinutes / 60);
+  if (hours >= 1) {
+    return `${hours} ${hours === 1 ? 'hour' : 'hours'} remaining`;
+  }
+
+  return `${remainingMinutes} ${
+    remainingMinutes === 1 ? 'minute' : 'minutes'
+  } remaining`;
+}
+
 export function formatPaymentAmount(amount: string, asset: Asset): string {
   const num = parseFloat(amount);
   if (isNaN(num)) return `0 ${asset.code}`;
