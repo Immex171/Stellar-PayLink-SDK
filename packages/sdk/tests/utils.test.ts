@@ -96,6 +96,21 @@ describe('formatPaymentAmount', () => {
     expect(result).toContain('USDC');
   });
 
+  it('formats with an explicit en-US locale', () => {
+    const result = formatPaymentAmount('1500.5', buildAsset('XLM'), 'en-US');
+    expect(result).toBe('1,500.50 XLM');
+  });
+
+  it('formats with an explicit de-DE locale', () => {
+    const result = formatPaymentAmount('1500.5', buildAsset('XLM'), 'de-DE');
+    expect(result).toBe('1.500,50 XLM');
+  });
+
+  it('formats with an explicit fr-FR locale', () => {
+    const result = formatPaymentAmount('1500.5', buildAsset('XLM'), 'fr-FR');
+    expect(result).toBe('1\u202f500,50 XLM');
+  });
+
   it('handles invalid amount gracefully', () => {
     const result = formatPaymentAmount('not-a-number', buildAsset('XLM'));
     expect(result).toContain('0');
