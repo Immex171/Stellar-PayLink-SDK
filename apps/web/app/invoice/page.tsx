@@ -222,6 +222,13 @@ export default function InvoicePage() {
                   value={form.memo}
                   onChange={(e) => set('memo', e.target.value)}
                 />
+                <p
+                  className={`text-xs mt-1 ${
+                    form.memo.length > 24 ? 'text-status-warning' : 'text-text-muted'
+                  }`}
+                >
+                  {form.memo.length}/28
+                </p>
               </div>
             </div>
 
